@@ -1,0 +1,28 @@
+- snd/step1.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/step2.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/step3.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/wood1.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/wood2.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/thud1.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/thud2.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/thud3.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/clang.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/roll1.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/roll2.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/crash1.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/glass.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/cloth1.mp3: 50 RPG sound effects / Kenney / CC0
+- snd/cloth2.mp3: 50 RPG sound effects / Kenney / CC0
+- snd/creak1.mp3: 50 RPG sound effects / Kenney / CC0
+- snd/creak2.mp3: 50 RPG sound effects / Kenney / CC0
+- snd/grunt1.mp3: Little Grunts / crueltyinc / CC0
+- snd/grunt2.mp3: Little Grunts / crueltyinc / CC0
+- snd/grunt3.mp3: Little Grunts / crueltyinc / CC0
+- snd/amb_wind.mp3: Wind / IgnasD / CC0
+- snd/amb_birds.mp3: File:Birds singing in garden.ogg / ezwa / Public domain
+- snd/crow.mp3: Crow / fvcalderan / CC0
+- snd/jgood.mp3: 85 Short music jingles / Kenney / CC0
+- snd/jmeh.mp3: 85 Short music jingles / Kenney / CC0
+- snd/jrare.mp3: 85 Short music jingles / Kenney / CC0
+- snd/bgm.mp3: Comedy Funny Background Song / Almitory / CC0 を選択（複数ライセンスの曲）
+- snd/click.mp3: Interface Sounds / Kenney / CC0

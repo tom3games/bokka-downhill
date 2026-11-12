@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script id="ghMove">if(location.hostname==='tom3games.github.io'){location.replace('https://tom3games.com/play/bokka-downhill/'+location.search+location.hash)}</script>
+<link rel="canonical" href="https://tom3games.com/play/bokka-downhill/">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>山小屋バイト 全部背負って下山｜荷物を運ぶ無料バランスゲーム</title>
+<meta name="description" content="山小屋のバイトが、客の荷物（こたつ・鍋・布団・ギター）を背負子に高く積んで山を下りる。左右になぞって体を傾け、揺れる荷物の重心を合わせる。落とした荷物は戻らない。麓まで何個届けられるか。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="山小屋バイト 全部背負って下山">
+<meta property="og:description" content="こたつ・鍋・布団・ギターを背負って下山。揺れを読んで体を傾け、麓まで何個届けられるか。">
+<meta property="og:image" content="https://tom3games.com/play/bokka-downhill/og.png?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://tom3games.com/play/bokka-downhill/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#5c8cc8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@500;700&family=Zen+Maru+Gothic:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+:root{--wood:#7a4e2c;--wood2:#a06a3c;--ink:#23201c;--paper:#fffaf0;--sky:#5c8cc8;--grass:#5a8a3a;--soft:#5a5048;
+  --deco:"Kaisei Decol","Hiragino Mincho ProN",serif;--maru:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;--dot:"DotGothic16",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--sky)}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:var(--maru);color:var(--ink);overflow:hidden;height:100svh;background:var(--sky)}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.view{position:fixed;inset:0;height:100svh;overflow:hidden;z-index:2}
+.wrap{position:relative;height:100%;max-width:480px;margin:0 auto}
+
+#loading{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(#5c8cc8,#f4d0a0);transition:opacity .35s}
+#loading svg{width:90px;height:110px}
+#loading .stk{transform-origin:45px 100px;animation:sway 1.6s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+#loading p{font-size:15px;font-weight:700;color:#fff;letter-spacing:.06em;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+#loadBar{width:140px;height:4px;background:rgba(255,255,255,.35);border-radius:2px;overflow:hidden}
+#loadBar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
+
+/* タイトル: 山小屋の木の看板 */
+#vTitle{background:linear-gradient(#5c8cc8 0%,#9cc0e0 45%,#f4d0a0 100%)}
+#vTitle .wrap{display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 16px calc(12px + calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px)))}
+#sign{position:relative;background:linear-gradient(var(--wood2),var(--wood));color:#fff4dc;border-radius:6px;padding:12px 16px 14px;transform:rotate(-1.2deg);box-shadow:inset 0 0 0 3px rgba(0,0,0,.18)}
+#sign::before,#sign::after{content:"";position:absolute;top:10px;width:8px;height:8px;border-radius:50%;background:#3a2414}
+#sign::before{left:8px}#sign::after{right:8px}
+#tH1{font-family:var(--deco);font-size:min(5vw,20px);font-weight:700;letter-spacing:.1em;opacity:.9}
+#tH2{font-family:var(--deco);font-size:min(10.4vw,44px,6svh);font-weight:700;line-height:1.15;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#tSub{margin-top:12px;font-size:15px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+#tArtBox{flex:1;min-height:0;position:relative}
+#tArt{position:absolute;inset:0;width:100%;height:100%}
+#tBest{font-size:14px;font-weight:900;min-height:18px;text-align:center;margin-bottom:6px;color:#5a3414}
+/* 一番押してほしいボタン = 荷札 */
+#bStart{align-self:center;position:relative;width:min(76vw,300px);height:62px;background:#fffaf0;color:var(--ink);border-radius:6px 30px 30px 6px;font-family:var(--deco);font-size:23px;font-weight:700;letter-spacing:.12em;box-shadow:0 5px 0 #9a7a50}
+#bStart::before{content:"";position:absolute;left:14px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;border:3px solid #c8a070;background:#e8dcc0}
+#bStart:active{transform:translateY(4px);box-shadow:0 1px 0 #9a7a50}
+.tLinks{display:flex;gap:16px;justify-content:center;margin-top:10px;align-items:center}
+.tLinks button{min-height:44px;padding:0 8px;font-size:15px;font-weight:700;color:#5a3414}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* 遊ぶ */
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;left:0;right:0;top:0;z-index:5;pointer-events:none;padding:calc(10px + env(safe-area-inset-top)) 12px 0 12px;display:flex;justify-content:space-between;align-items:flex-start}
+/* 登山用の高度計（腕時計の液晶） */
+#hL{background:#2a2c2a;border:3px solid #4a4c48;border-radius:16px;padding:5px 12px 6px;color:#c8e0b0;font-family:var(--dot);box-shadow:inset 0 0 0 2px #1a1c1a}
+#hL0{font-size:11px;letter-spacing:.1em;opacity:.8}
+#hRow{display:flex;align-items:baseline;gap:2px}
+#hN{font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+#hU{font-size:14px}
+#hBot{display:flex;align-items:center;gap:8px;margin-top:3px}
+#hC{font-size:13px}
+#hX{display:flex;gap:4px}
+#hX i{display:block;width:14px;height:10px;border:2px solid #c8e0b0;border-radius:2px}
+#hX i.on{border-color:#ff7a5a;background:#ff7a5a}
+#bMute2{width:44px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:auto;color:#fff}
+#bub{position:absolute;z-index:8;max-width:60%;background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:3px 10px 4px;font-size:15px;font-weight:700;line-height:1.3;width:max-content;pointer-events:none;opacity:0;transition:opacity .12s;transform:translate(-50%,-100%)}
+#bub.on{opacity:1}
+#pop{position:absolute;z-index:6;color:#fff;-webkit-text-stroke:6px #3a2414;paint-order:stroke fill;left:50%;top:24%;transform:translate(-50%,-50%);font-family:var(--deco);font-size:28px;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0}
+#pop.on{animation:pop 1.3s ease-out forwards}
+#pop.bad{color:#ffb08a}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%)}12%{opacity:1;transform:translate(-50%,-50%)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-64%)}}
+#tut{position:absolute;left:0;right:0;bottom:calc(20px + calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px)));z-index:6;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;transition:opacity .4s}
+#tut svg{width:120px;height:56px}
+#tut .hand{animation:swipe 1.6s ease-in-out infinite}
+@keyframes swipe{0%,100%{transform:translateX(-30px)}50%{transform:translateX(30px)}}
+#tut p{font-size:15px;font-weight:700;background:rgba(255,250,240,.92);padding:3px 12px;border-radius:8px}
+
+/* 結果 */
+#vEnd{background:#d8ccb0}
+#vEnd .wrap{display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 14px calc(8px + calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px)))}
+#resBox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#res{max-width:100%;max-height:100%;aspect-ratio:4/5;box-shadow:0 6px 16px rgba(60,40,20,.25)}
+#res.in{animation:resIn .5s ease-out}
+@keyframes resIn{from{transform:translateY(24px) rotate(-2deg);opacity:0}to{opacity:1}}
+.endBtns{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:10px}
+.endBtns .row{display:flex;gap:10px;justify-content:center;width:100%}
+.endBtns .row button{min-height:44px;padding:0 16px;font-size:15px;font-weight:700;color:var(--ink);border:2px solid var(--wood);border-radius:22px;background:var(--paper)}
+#bAgain{position:relative;width:min(70vw,260px);height:54px;background:#fffaf0;border-radius:6px 27px 27px 6px;box-shadow:0 4px 0 #9a7a50;font-family:var(--deco);font-size:20px;font-weight:700;letter-spacing:.1em}
+#bAgain:active{transform:translateY(3px);box-shadow:0 1px 0 #9a7a50}
+
+/* 遊び方（山小屋の張り紙） */
+.ovl{position:fixed;inset:0;z-index:80;background:rgba(40,30,20,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.ovl .in{position:relative;width:min(100%,420px);max-height:calc(100svh - 32px);overflow:auto;padding:18px 18px 14px;background:var(--paper);border-radius:4px;box-shadow:0 0 0 6px var(--wood)}
+.ovl h3{font-family:var(--deco);font-size:22px;font-weight:700;margin-bottom:10px}
+.ovl ol{padding-left:1.2em;display:flex;flex-direction:column;gap:9px;font-size:15px;font-weight:500;line-height:1.6}
+.ovl ol b{font-weight:900;color:#7a3a14}
+.ovl small{display:block;margin-top:12px;font-size:11px;line-height:1.5;color:var(--soft)}
+.ovl .close{display:block;margin:12px auto 0;min-height:44px;padding:0 26px;font-size:16px;font-weight:700;border:2px solid var(--wood);border-radius:22px}
+@media (max-height:700px){#tH2{font-size:min(9.4vw,36px,6svh)}#bStart{height:54px}.tLinks{margin-top:2px}#hN{font-size:26px}.ovl ol{font-size:14px;gap:6px}#bAgain{height:48px}#tSub{margin-top:8px;font-size:14px}}
+</style>
+</head>
+<body>
+<div id="loading"><svg viewBox="0 0 90 110" aria-hidden="true"><g class="stk"><rect x="28" y="62" width="34" height="18" rx="3" fill="#d8643a" stroke="#23201c" stroke-width="2.5"/><rect x="30" y="44" width="30" height="18" rx="8" fill="#f0ece0" stroke="#23201c" stroke-width="2.5"/><path d="M33 44l4-16h16l4 16z" fill="#9aa0a8" stroke="#23201c" stroke-width="2.5" stroke-linejoin="round"/><circle cx="45" cy="20" r="9" fill="#3a8a3a" stroke="#23201c" stroke-width="2.5"/></g><path d="M45 80v24" stroke="#7a4e2c" stroke-width="5" stroke-linecap="round"/></svg><p id="loadTxt">荷物を積んでいます</p><div id="loadBar"><i></i></div></div>
+
+<main id="vTitle" class="view">
+  <div class="wrap">
+    <div id="sign"><p id="tH1"></p><h1 id="tH2"></h1></div>
+    <p id="tSub"></p>
+    <div id="tArtBox"><canvas id="tArt" aria-hidden="true"></canvas></div>
+    <p id="tBest"></p>
+    <button id="bStart"></button>
+    <div class="tLinks"><button id="bHow"></button><button id="bLang"></button><button id="bMute" aria-label="sound"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" style="display:none"/></svg></button></div>
+  </div>
+</main>
+
+<main id="vPlay" class="view" hidden>
+  <div class="wrap">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div id="hL"><div id="hL0"></div><div id="hRow"><span id="hN"></span><span id="hU">m</span></div><div id="hBot"><span id="hC"></span><span id="hX"></span></div></div>
+    <button id="bMute2" aria-label="sound"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" style="display:none"/></svg></button>
+  </div>
+  <div id="bub"></div>
+  <div id="pop"></div>
+  <div id="tut"><svg viewBox="0 0 120 56" aria-hidden="true"><path d="M14 40h92" stroke="#fff" stroke-width="2.5" stroke-dasharray="2 6" stroke-linecap="round"/><g class="hand"><path d="M54 50c-6-6-10-12-8-15 2-2 5 0 7 3V14c0-3 5-3 5 0v14c0-3 5-3 5 0v2c0-3 5-3 5 0v2c0-3 5-3 5 0v10c0 6-3 10-7 12z" fill="#fffaf0" stroke="#23201c" stroke-width="2.5" stroke-linejoin="round"/></g></svg><p id="tutT"></p></div>
+  </div>
+</main>
+
+<main id="vEnd" class="view" hidden>
+  <div class="wrap">
+    <div id="resBox"><canvas id="res" width="1080" height="1350"></canvas></div>
+    <div class="endBtns">
+      <button id="bAgain"></button>
+      <div class="row"><button id="bSave"></button><button id="bPost"></button></div>
+    </div>
+  </div>
+</main>
+
+<div class="ovl" id="how" hidden><div class="in"><h3 id="howH"></h3><ol id="howBody"></ol><small id="howCred"></small><button class="close" id="howClose"></button></div></div>
+
+<script>
+(function(){
+  var opt={passive:false};
+  ['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},opt)});
+  document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},opt);
+  var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('button,a')))e.preventDefault();last=n},opt);
+  document.addEventListener('dblclick',function(e){e.preventDefault()},opt);
+  window.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault()},opt);
+  window.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0',';'].indexOf(e.key)>=0)e.preventDefault()});
+})();
+(function(){
+  var errs=[];
+  window.addEventListener('error',function(e){errs.push((e.message||'error')+' @'+(e.filename||'')+':'+(e.lineno||''))});
+  window.addEventListener('unhandledrejection',function(e){errs.push('reject: '+(e.reason&&e.reason.message||e.reason))});
+  setTimeout(function(){
+    if(window.__jsUp) return;
+    var l=document.getElementById('loading');if(l)l.style.display='none';
+    var d=document.createElement('div');d.style.cssText='position:fixed;inset:auto 8px 8px 8px;z-index:199;background:#fff;color:#b00;font:12px/1.4 monospace;white-space:pre-wrap;padding:10px';
+    d.textContent='起動できませんでした / failed to start\n'+(errs.join('\n')||'(no error captured)')+'\n'+navigator.userAgent;
+    document.body.appendChild(d);
+  },15000);
+})();
+</script>
+<script src="tm.js?v=1" data-game="bokka-downhill"></script>
+<script src="sfx.js?v=1"></script>
+<script src="data.js?v=1"></script>
+<script src="game.js?v=1"></script>
+<script src="support.js?v=3" data-ja="山小屋のカレー" data-en="a hut curry"></script>
+</body>
+</html>
