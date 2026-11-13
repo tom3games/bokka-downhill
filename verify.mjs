@@ -108,47 +108,55 @@ await t('←→キーでも傾く', async () => {
   expect(a > 0.2, a); return a
 })
 await t('傾きすぎると一番上が落ちて1ミス。落ちた荷物は戻らない', async () => {
-  const r = await p.evaluate(() => { bk.dbg.seed(3); bk.start(); bk.dbg.pause(); const top = bk.G.stack[bk.G.stack.length - 1].k; bk.G.th = bk.TUNE.tip + 0.02; bk.dbg.tick(1); const a = { n: bk.G.stack.length, misses: bk.G.misses, lost: bk.G.lost.slice(), top }; bk.dbg.tick(600); return { ...a, n2: bk.G.stack.length, stillLost: !bk.G.stack.some(s => s.k === top) } })
-  expect(r.n === 4 && r.misses === 1 && r.lost[0] === r.top && r.stillLost, JSON.stringify(r)); return r
+  const r = await p.evaluate(() => { bk.dbg.seed(3); bk.start(); bk.dbg.pause(); let f = 0; while (bk.G.stack.length < 3 && f++ < 60 * 30) { bk.G.th = 0; bk.G.om = 0; bk.dbg.tick(1) } const n0 = bk.G.stack.length, top = bk.G.stack[n0 - 1].k; bk.G.th = bk.tipAt(n0) + 0.02; bk.dbg.tick(1); const a = { n0, n: bk.G.stack.length, misses: bk.G.misses, lost: bk.G.lost.slice(), top }; bk.dbg.tick(600); return { ...a, stillLost: !bk.G.stack.some(s => s.k === top) } })
+  expect(r.n0 === 3 && r.n === 2 && r.misses === 1 && r.lost[0] === r.top && r.stillLost, JSON.stringify(r)); return r
+})
+await t('最初は荷物1個で、何もしなくても崩れない（16種。1個のうちは落ちない・最初に落ちるまで12秒以上）', async () => {
+  const rs = await p.evaluate(() => { const out = []; for (let s = 1; s <= 16; s++) { bk.dbg.seed(s * 37 + 1); bk.start(); bk.dbg.pause(); const n0 = bk.G.stack.length; let f = 0, dropWhileOne = 0, firstDrop = 0, n = 1; while (bk.G.scene === 'play' && f++ < 60 * 120) { n = bk.G.stack.length; bk.dbg.tick(1); if (!firstDrop && bk.G.misses > 0) { firstDrop = bk.G.t; if (n === 1) dropWhileOne = 1 } } out.push({ n0, firstDrop: +firstDrop.toFixed(1), dropWhileOne }) } return out })
+  expect(rs.every(r => r.n0 === 1 && !r.dropWhileOne && (r.firstDrop === 0 || r.firstDrop >= 12)), JSON.stringify(rs)); return 'first drop ' + rs.map(r => r.firstDrop).join(',')
+})
+await t('荷物は小屋のおやじが追いかけて積み、だんだん増える（9・18・28・39秒）', async () => {
+  const r = await p.evaluate(() => { bk.dbg.seed(3); bk.start(); bk.dbg.pause(); const ns = []; for (let s = 1; s <= 42; s++) { for (let i = 0; i < 60; i++) { bk.G.th = 0; bk.G.om = 0; bk.dbg.tick(1) } ns.push(bk.G.stack.length) } return ns })
+  expect(r[7] === 1 && r[9] >= 2 && r[41] >= 5 && r.every((n, i) => i === 0 || n >= r[i - 1]), r.join(',')); return r.join('')
 })
 await t('2個落とすと全部崩れて、お届け明細が出る（称号・持ち主の一言・ボタン・支援）', async () => {
   await p.evaluate(() => { bk.dbg.seed(3); bk.start(); bk.dbg.pause(); bk.dbg.finish(); bk.dbg.tick(300) })
   const r = await p.evaluate(() => ({ s: bk.state(), res: bk.result(), btn: document.querySelector('#bAgain').textContent, sup: !!document.querySelector('#tmSupport') }))
   const v = await variance(p, '#res')
   await p.screenshot({ path: `${ROOT}/shots/v-end.png` })
-  expect(r.s.scene === 'end' && !r.res.goal && r.res.lost.length === 5 && r.res.rank === '小屋の前で崩れた' && r.res.voice.line && r.btn === 'もう一回' && r.sup && v > 100, JSON.stringify({ ...r, v })); return { rank: r.res.rank, voice: r.res.voice }
+  expect(r.s.scene === 'end' && !r.res.goal && r.res.lost.length >= 1 && r.res.rank === '小屋の前で崩れた' && r.res.voice.line && r.btn === 'もう一回' && r.sup && v > 100, JSON.stringify({ ...r, v })); return { rank: r.res.rank, voice: r.res.voice }
 })
 await t('登山口に着くと、届けた数の結果', async () => {
   const r = await p.evaluate(() => { bk.dbg.seed(3); bk.start(); bk.dbg.pause(); bk.dbg.goal(); bk.dbg.tick(300); return bk.result() })
-  expect(r && r.goal && r.ok === 5 && r.voice.line, JSON.stringify(r)); return { ok: r.ok, rank: r.rank, voice: r.voice.line }
+  expect(r && r.goal && r.ok === 1 && r.voice.line, JSON.stringify(r)); return { ok: r.ok, rank: r.rank, voice: r.voice.line }
 })
-await t('もう一回で最初から（5個・ミス0・2450m）', async () => {
+await t('もう一回で最初から（1個・ミス0・2450m）', async () => {
   await p.click('#bAgain'); await p.waitForTimeout(200)
   const r = await p.evaluate(() => bk.state())
-  expect(r.scene === 'play' && r.n === 5 && r.misses === 0 && r.alt === 2450, JSON.stringify(r)); return r
+  expect(r.scene === 'play' && r.n === 1 && r.misses === 0 && r.alt === 2450, JSON.stringify(r)); return r
 })
 await t('休憩所で「ついでにこれも」と荷物が増える', async () => {
-  const r = await p.evaluate(() => { bk.dbg.seed(3); bk.start(); bk.dbg.pause(); const s = bk.SEG().find(q => q.kind === 'rest'); bk.G.x = s.x0 - 10; bk.G.th = 0; let f = 0; while (bk.G.x < s.x1 && f++ < 600) { bk.G.th = 0; bk.G.om = 0; bk.dbg.tick(1) } return { n: bk.G.stack.length, top: bk.G.stack[bk.G.stack.length - 1].k, add: s.add } })
-  expect(r.n === 6 && r.top === r.add, JSON.stringify(r)); return r
+  const r = await p.evaluate(() => { bk.dbg.seed(3); bk.start(); bk.dbg.pause(); bk.G.hand = 99; const s = bk.SEG().find(q => q.kind === 'rest'); bk.G.x = s.x0 - 10; bk.G.th = 0; let f = 0; while (bk.G.x < s.x1 && f++ < 600) { bk.G.th = 0; bk.G.om = 0; bk.dbg.tick(1) } return { n: bk.G.stack.length, has: bk.G.stack.filter(q => q.k === s.add).length, add: s.add } })
+  expect(r.n >= 2 && r.has === 1, JSON.stringify(r)); return r
 })
 await t('落とした荷物が転がって下の人に当たると、その人のザックを背負わされる', async () => {
-  const r = await p.evaluate(() => { bk.dbg.seed(3); bk.start(); bk.dbg.pause(); const h = bk.NPC()[0]; bk.G.x = h.x - 260; bk.G.th = bk.TUNE.tip + 0.02; bk.dbg.tick(1); const o = bk.G.loose[0]; let f = 0; while (!h.angry && f++ < 900) { bk.G.th = 0; bk.G.om = 0; bk.dbg.tick(1) } const hit = h.angry; while (bk.G.x < h.x + 20 && f++ < 2000) { bk.G.th = 0; bk.G.om = 0; bk.dbg.tick(1) } return { hit, top: bk.G.stack[bk.G.stack.length - 1].k, hits: bk.G.hits } })
+  const r = await p.evaluate(() => { bk.dbg.seed(3); bk.start(); bk.dbg.pause(); bk.G.hand = 99; const h = bk.NPC()[0]; bk.G.x = h.x - 260; bk.G.th = bk.tipAt(bk.G.stack.length) + 0.02; bk.dbg.tick(1); const o = bk.G.loose[0]; let f = 0; while (!h.angry && f++ < 900) { bk.G.th = 0; bk.G.om = 0; bk.dbg.tick(1) } const hit = h.angry; while (bk.G.x < h.x + 20 && f++ < 2000) { bk.G.th = 0; bk.G.om = 0; bk.dbg.tick(1) } return { hit, top: bk.G.stack[bk.G.stack.length - 1].k, hits: bk.G.hits } })
   expect(r.hit && r.top === 'pack', JSON.stringify(r)); return r
 })
-await t('何もしない通しは最低の称号（6種）', async () => {
+await t('何もしない通しは、いずれ崩れて下の2つの称号（6種）', async () => {
   const rs = []; for (let s = 1; s <= 6; s++) rs.push(await p.evaluate(RUN(s * 31, { react: 0.5, idle: 1 })))
-  expect(rs.every(r => r.rank === '小屋の前で崩れた'), JSON.stringify(rs)); return rs.map(r => r.down).join(',')
+  expect(rs.every(r => !r.goal && (r.rank === '小屋の前で崩れた' || r.rank === 'まだ山の上')), JSON.stringify(rs)); return rs.map(r => r.down).join(',')
 })
 await t('同じ種・同じ操作なら同じ結果', async () => {
   const a = await p.evaluate(RUN(77, HUMAN, 9, 90)), b = await p.evaluate(RUN(77, HUMAN, 9, 90))
   expect(JSON.stringify(a) === JSON.stringify(b) && a.t > 30, JSON.stringify({ a, b })); return a
 })
-await t('上手い操作と下手な操作の差が数字で出る（先読み・速い ＞ 人の速さ ＞ 遅い ＞ 何もしない、各6回の中央値）', async () => {
+await t('上手い操作と下手な操作の差が数字で出る（先読み・速い ＞ 人の速さ ＞ 遅い・何もしないの2倍、各6回の中央値）', async () => {
   const med = a => a.sort((x, y) => x - y)[3]
   const out = { pro: [], human: [], late: [], idle: [] }
   for (let s = 1; s <= 6; s++) { out.pro.push(score(await p.evaluate(RUN(s * 101 + 7, PRO, s * 13)))); out.human.push(score(await p.evaluate(RUN(s * 101 + 7, HUMAN, s * 13)))); out.late.push(score(await p.evaluate(RUN(s * 101 + 7, LATE, s * 13)))); out.idle.push(score(await p.evaluate(RUN(s * 101 + 7, { react: 0.5, idle: 1 })))) }
   const r = { pro: med(out.pro), human: med(out.human), late: med(out.late), idle: med(out.idle) }
-  expect(r.pro > r.human && r.human > r.late * 2 && r.late > r.idle, JSON.stringify(r)); return r
+  expect(r.pro > r.human && r.human > Math.max(r.late, r.idle) * 2, JSON.stringify(r)); return r
 })
 await t('文字は同時に1つまで（吹き出しと大きい文字が重ならない）', async () => {
   const r = await p.evaluate(() => { bk.dbg.seed(5); bk.start(); bk.dbg.pause(); let rs = 7; const Rb = () => (rs = rs * 16807 % 2147483647) / 2147483647; bk.G.bot = bk.makeBot({ react: 0.5, kp: 0.8, kd: 0.5, look: 0.4, spd: 1.8, noise: 0.06 }, Rb); let both = 0, bubs = 0, pops = 0, f = 0; while (bk.G.scene === 'play' && f++ < 60 * 200) { bk.dbg.tick(1); if (f % 6 === 0) { bk.dbg.render(); const b = document.querySelector('#bub').classList.contains('on'), pp = bk.G.t < bk.G.popUntil; if (b) bubs++; if (pp) pops++; if (b && pp) both++ } } bk.G.bot = null; return { both, bubs, pops } })
@@ -178,7 +186,7 @@ await t('遊び方が開いて閉じる', async () => {
   const q = await open(browser)
   await q.click('#bHow'); const a = await q.evaluate(() => !document.querySelector('#how').hidden && document.querySelectorAll('#howBody li').length)
   await q.click('#howClose'); const b = await q.evaluate(() => document.querySelector('#how').hidden)
-  await q.close(); expect(a === 4 && b, JSON.stringify({ a, b }))
+  await q.close(); expect(a === 5 && b, JSON.stringify({ a, b }))
 })
 await t('X のアプリ内（?inapp=x）でも、下の操作が下52pxに入らない', async () => {
   const q = await open(browser, {}, '?inapp=x')

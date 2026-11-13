@@ -41,7 +41,11 @@ function loop(slot, vol) { if (vol == null) { if (loopsOn[slot]) { Snd.loop(slot
 function allLoopsOff() { for (const k in loopsOn) loop(k, null) }
 
 // ---- 揺れ（sim で決めた値） ----
-const TUNE = { g0: 0.6, gm: 0.36, k: 2.6, c: 0.7, slope: 1.0, tip: 0.55, step: 0.22, rough: 0.35, wind: 0.9, walk: 80, lean: 0.75 }
+const TUNE = { g0: 0.6, gm: 0.36, k: 2.6, c: 0.7, slope: 1.0, tip: 0.55, tipFew: 0.15, step: 0.22, rough: 0.35, wind: 0.9, walk: 80, lean: 0.75, full: 4.6, lfMin: 0.25 }
+// 荷物の重さで、坂・段・でこぼこの押しが強くなる（1個目はほとんど揺れない。5個で初版と同じ）
+const loadF = () => clamp(mass() / TUNE.full, TUNE.lfMin, 1)
+// 荷物が少ないうちは、傾いても落ちにくい（1個 0.85rad・2個 0.70・3個から 0.55）
+const tipAt = n => TUNE.tip + TUNE.tipFew * Math.max(0, 3 - n)
 const SC = 2.4   // 標高 1m = 2.4（世界の単位）
 const DROP = (D.TOP_M - D.BOT_M) * SC
 
@@ -114,7 +118,7 @@ function reset() {
   buildTrail()
   Object.assign(G, {
     t: 0, x: -200, si: 0, th: 0, om: 0, phi: 0, phiT: 0, stepPh: 0, stepN: 0, stack: D.START.map(k => ({ k, id: k + '0', land: -9 })), loose: [], fx: [],
-    lost: [], delivered: [], misses: 0, phase: 'play', endT: 0, goal: false, popUntil: 0, bub: null, maxTh: 0, adds: 0, monkey: null, monkeyDone: false, nextMonkey: rr(40, 70),
+    lost: [], delivered: [], misses: 0, phase: 'play', endT: 0, goal: false, popUntil: 0, bub: null, maxTh: 0, adds: 0, monkey: null, monkeyDone: false, hand: 0, firstDropT: 0, nextMonkey: rr(40, 70),
     wind: { st: 'idle', at: 0, t: 0, dir: 1 }, camX: -200 + 120, camY: 0, tips: {}, hits: 0, lastSeg: 0, shake: 0, peakDown: 0,
   })
   G.camY = groundY(G.x) + 120
@@ -157,13 +161,16 @@ function update(dt) {
     if (G.stepPh >= 1) {
       G.stepPh -= 1; G.stepN++
       const rough = sg.kind === 'rough' ? TUNE.rough : sg.kind === 'steep' ? 0.18 : 0.07
-      G.om += (hash(Math.floor(G.x / 30) * 1.7 + 3) - 0.5) * 2 * rough
+      G.om += (hash(Math.floor(G.x / 30) * 1.7 + 3) - 0.5) * 2 * rough * loadF()
       sfx(sg.kind === 'stairs' ? 'wood' : 'step', { vol: 0.35 })
     }
     // 木の段を下りる時の「がくっ」
-    if (sg.kind === 'stairs') { const a = Math.floor((px - sg.x0) / sg.st), b = Math.floor((G.x - sg.x0) / sg.st); if (b > a && b <= sg.n) { G.om += TUNE.step * ((sg.y0 - sg.y1) / sg.n / 16); sfx('wood', { vol: 0.6 }); G.shake = 0.25 } }
+    if (sg.kind === 'stairs') { const a = Math.floor((px - sg.x0) / sg.st), b = Math.floor((G.x - sg.x0) / sg.st); if (b > a && b <= sg.n) { G.om += TUNE.step * ((sg.y0 - sg.y1) / sg.n / 16) * loadF(); sfx('wood', { vol: 0.6 }); G.shake = 0.25 } }
     // 区間が変わった時の案内（最初の1回だけ）
     if (si !== G.lastSeg) { G.lastSeg = si; if (sg.kind === 'stairs' && !G.tips.stairs) { G.tips.stairs = 1; pop(T().pStep, false, 1) } if (sg.kind === 'ridge' && !G.tips.ridge) { G.tips.ridge = 1; pop(T().pWind, false, 1.1) } }
+    // 小屋のおやじが追いかけて積む（最初は1個。だんだん増える）
+    const hd = D.HAND && D.HAND[G.hand]
+    if (hd && t >= hd.t) { G.hand++; addItem(hd.k, pick(T().hand)) }
     // 休憩所: 「ついでにこれも」
     if (sg.kind === 'rest' && sg.add && !sg.done && G.x > sg.x0 + 110) { sg.done = 1; addItem(sg.add, pick(T().add)) }
     // 登山口
@@ -190,12 +197,12 @@ function update(dt) {
   const n = G.stack.length
   if (n) {
     const g = TUNE.g0 + TUNE.gm * mass()
-    let al = g * Math.sin(G.th) - TUNE.k * (G.th - G.phi) - TUNE.c * G.om - TUNE.slope * sl
+    let al = g * Math.sin(G.th) - TUNE.k * (G.th - G.phi) - TUNE.c * G.om - TUNE.slope * sl * loadF()
     if (w.st === 'blow') al += w.dir * TUNE.wind
     G.om += al * dt; G.th += G.om * dt
   } else { G.th *= 0.9; G.om = 0 }
   G.maxTh = Math.max(G.maxTh, Math.abs(G.th))
-  if (G.phase === 'play' && n && Math.abs(G.th) > TUNE.tip) dropTop()
+  if (G.phase === 'play' && n && Math.abs(G.th) > tipAt(n)) dropTop()
   // 落ちた荷物（転がって、下の人に当たる）
   for (const o of G.loose) {
     o.age += dt
@@ -241,6 +248,7 @@ function dropTop() {
   const top = stackTop()
   G.loose.push({ k: it.k, x: top.x, y: top.y, vx: dir * rr(90, 160) + 64, vy: rr(60, 140), rot: G.th, vr: dir * rr(3, 6), age: 0, ground: false })
   G.lost.push(it.k)
+  if (!G.firstDropT) G.firstDropT = G.t
   G.th *= 0.45; G.om *= 0.3
   G.misses++
   drawMisses()
@@ -482,7 +490,7 @@ function drawPorter(c) {
   c.beginPath(); c.moveTo(-7 * s, -54 * s); c.lineTo(-13 * s, -50 * s + Math.sin(G.t * 8) * 2 * s); c.lineTo(-10 * s, -49 * s); c.closePath(); c.fill(); c.stroke()
   c.fillStyle = INK; c.beginPath(); c.arc(1 * s, -60 * s, 9 * s, Math.PI * 1.1, Math.PI * 1.95); c.fill()
   // 顔（傾きで目がきょろきょろ・こわばる）
-  const panic = Math.abs(G.th) > TUNE.tip * 0.6
+  const panic = Math.abs(G.th) > tipAt(G.stack.length) * 0.6
   c.beginPath(); c.arc(8 * s + tilt * 3 * s, -48 * s, 1.6 * s, 0, 7); c.fill()
   if (panic) { c.beginPath(); c.ellipse(9 * s, -42 * s, 2 * s, 2.8 * s, 0, 0, 7); c.fill(); for (let i = 0; i < 2; i++) { c.fillStyle = '#8ad0ff'; c.beginPath(); c.ellipse(-4 * s, (-50 + i * 6) * s, 1.8 * s, 3 * s, 0, 0, 7); c.fill(); c.fillStyle = INK } }
   else { c.beginPath(); c.moveTo(6 * s, -42 * s); c.lineTo(11 * s, -42 * s); c.stroke() }
@@ -505,7 +513,7 @@ function drawPorter(c) {
     if (mk.st === 'wait') { c.strokeStyle = '#5a3a2a'; c.lineWidth = 4 * S; c.beginPath(); c.moveTo(mx - 40 * S, my + 2 * S); c.lineTo(mx + 40 * S, my + 6 * S); c.stroke() }
   }
   // 傾きの線（揺れてる印）
-  const warn = clamp((Math.abs(G.th) - TUNE.tip * 0.5) / (TUNE.tip * 0.4), 0, 1)
+  const tp0 = tipAt(G.stack.length), warn = clamp((Math.abs(G.th) - tp0 * 0.5) / (tp0 * 0.4), 0, 1)
   if (warn > 0 && G.stack.length) { const tp = pts[pts.length - 1], tx = sx(tp.x), ty = sy(tp.y) - 10 * S; c.strokeStyle = '#d83a2a'; c.lineWidth = 3; c.globalAlpha = warn; for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(tx + sd * (34 + i * 2) * S, ty + (i - 1) * 9 * S - 4); c.lineTo(tx + sd * (42 + i * 2) * S, ty + (i - 1) * 9 * S + 4); c.stroke() } c.globalAlpha = 1 }
 }
 function monkey(c, x, y, s, a) {
@@ -741,7 +749,7 @@ function makeBot(cfg, rnd = Math.random) {
     if (G.t >= nT) { nT = G.t + 0.4; noise = (rnd() - 0.5) * 2 * cfg.noise }
     const ax = G.x + TUNE.walk * (cfg.look || 0)
     const sl = cfg.look ? slopeAt(ax) : slopeAt(G.x)
-    let want = TUNE.slope * sl / TUNE.k   // 下り坂の分だけ後ろへ
+    let want = TUNE.slope * sl * loadF() / TUNE.k   // 下り坂の分だけ後ろへ
     want += -cfg.kp * h.th - cfg.kd * h.om + noise
     if (cfg.jerk) want *= 2.2
     want = clamp(want, -TUNE.lean, TUNE.lean)
@@ -772,7 +780,7 @@ if (/[?&]demo=1/.test(location.search)) {
 
 // ---- 検証用の窓口 ----
 window.bk = {
-  G, D, TUNE, start: startGame, result: () => G.result, rankOf, makeBot, SEG: () => SEG, NPC: () => NPC, altAt, groundY,
+  G, D, TUNE, tipAt, start: startGame, result: () => G.result, rankOf, makeBot, SEG: () => SEG, NPC: () => NPC, altAt, groundY,
   state: () => ({ scene: G.scene, phase: G.phase, t: +G.t.toFixed(2), x: +G.x.toFixed(1), alt: altAt(G.x), n: G.stack.length, misses: G.misses, th: +G.th.toFixed(3), phi: +G.phi.toFixed(3), phiT: +G.phiT.toFixed(3), lost: G.lost.length, goal: G.goal, seg: SEG[G.si] && SEG[G.si].kind }),
   porterXY: () => { const r = cv.getBoundingClientRect(); return { x: r.left + sx(G.x), y: r.top + sy(groundY(G.x) + 40) } },
   dbg: {
@@ -781,7 +789,7 @@ window.bk = {
     tick(n = 1) { for (let i = 0; i < n; i++) update(1 / 60) },
     seed(s) { seedBase = (s % 2147483646) + 1 },
     add(k) { addItem(k) },
-    finish() { G.misses = D.MISSES - 1; G.th = TUNE.tip + 0.05; this.tick(1); this.tick(200) },
+    finish() { G.misses = D.MISSES - 1; G.th = tipAt(G.stack.length) + 0.05; this.tick(1); this.tick(200) },
     goal() { const g = SEG.find(s => s.kind === 'goal'); G.x = g.x0 + 100; G.camX = G.x; G.camY = groundY(G.x) + 120; this.tick(120) },
     jump(kind) { const s = SEG.find(q => q.kind === kind && q.x0 > G.x); if (s) { G.x = s.x0 - 40; G.camX = G.x + 60; G.camY = groundY(G.x) + 120 } return !!s },
     render, drawRes, setS(v) { S = v },

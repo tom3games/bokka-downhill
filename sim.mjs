@@ -30,10 +30,10 @@ for (const [name, cfg] of Object.entries(BOTS)) {
     while (G.scene === 'play' && f++ < 60 * 400) bk.dbg.tick(1)
     G.bot = null
     const r = bk.result() || {}
-    return { goal: !!r.goal, ok: r.ok || 0, down: r.down || 0, lost: (r.lost || []).length, hits: G.hits, t: Math.round(G.t), segs: G.lostAt || '' }
+    return { goal: !!r.goal, ok: r.ok || 0, down: r.down || 0, lost: (r.lost || []).length, hits: G.hits, t: Math.round(G.t), fd: +(G.firstDropT || 0).toFixed(1), segs: G.lostAt || '' }
   }, { cfg, s }))
   const med = k => rows.map(r => r[k]).sort((a, b) => a - b)[Math.floor(N / 2)]
-  console.log(name.padEnd(7), JSON.stringify({ goal: rows.filter(r => r.goal).length, medDown: med('down'), medOk: med('ok'), hits: rows.reduce((a, r) => a + r.hits, 0), medSec: med('t'), downs: rows.map(r => r.goal ? 'G' + r.ok : r.down).join(',') }))
+  console.log(name.padEnd(7), JSON.stringify({ goal: rows.filter(r => r.goal).length, medDown: med('down'), medOk: med('ok'), hits: rows.reduce((a, r) => a + r.hits, 0), medSec: med('t'), medFirstDrop: med('fd'), downs: rows.map(r => r.goal ? 'G' + r.ok : r.down).join(',') }))
 }
 if (errs.length) console.log('ERR', errs.slice(0, 5))
 await b.close(); server.kill()
