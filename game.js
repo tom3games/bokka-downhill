@@ -598,7 +598,7 @@ function applyLang() {
   document.documentElement.lang = lang
   $('#tH1').textContent = t.title[0]; $('#tH2').textContent = t.title[1]
   $('#tSub').textContent = t.sub; $('#bStart').textContent = t.start; $('#bHow').textContent = t.how; $('#bLang').textContent = t.lang
-  $('#loadTxt').textContent = t.loading; $('#bAgain').textContent = t.again; $('#bSave').textContent = t.save; $('#bPost').textContent = t.post
+  $('#loadTxt').textContent = t.loading; $('#bAgain').textContent = t.again; $('#bPost').textContent = t.post
   $('#howH').textContent = t.howH; $('#howBody').innerHTML = t.howList.map(s => `<li>${s}</li>`).join(''); $('#howClose').textContent = t.close
   $('#howCred').textContent = lang === 'ja' ? '音: Kenney / rubberduck / Almitory / IgnasD / ezwa / crueltyinc / fvcalderan（CC0・パブリックドメイン）' : 'Sound: Kenney / rubberduck / Almitory / IgnasD / ezwa / crueltyinc / fvcalderan (CC0 / public domain)'
   $('#hL0').textContent = t.alt
@@ -703,15 +703,6 @@ function showEnd() {
   window.TM && TM.end(r.goal ? r.ok : 0, r.goal)
   applyLang()
 }
-on('#bSave', async () => {
-  window.TM && TM.share('save')
-  $('#res').toBlob(async blob => {
-    if (!blob) return
-    const file = new File([blob], 'bokka-downhill.png', { type: 'image/png' })
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return } catch (e) { if (e && e.name === 'AbortError') return } }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'bokka-downhill.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1000)
-  }, 'image/png')
-})
 on('#bPost', () => {
   window.TM && TM.share('x')
   const r = G.result || { goal: false, ok: 0, alt: D.TOP_M, rank: '' }
