@@ -598,7 +598,7 @@ function applyLang() {
   document.documentElement.lang = lang
   $('#tH1').textContent = t.title[0]; $('#tH2').textContent = t.title[1]
   $('#tSub').textContent = t.sub; $('#bStart').textContent = t.start; $('#bHow').textContent = t.how; $('#bLang').textContent = t.lang
-  $('#loadTxt').textContent = t.loading; $('#bAgain').textContent = t.again; $('#bPost').textContent = t.post
+  $('#loadTxt').textContent = t.loading; $('#bAgain').textContent = t.again; $('#bPost').setAttribute('aria-label', t.post)
   $('#howH').textContent = t.howH; $('#howBody').innerHTML = t.howList.map(s => `<li>${s}</li>`).join(''); $('#howClose').textContent = t.close
   $('#howCred').textContent = lang === 'ja' ? '音: Kenney / rubberduck / Almitory / IgnasD / ezwa / crueltyinc / fvcalderan（CC0・パブリックドメイン）' : 'Sound: Kenney / rubberduck / Almitory / IgnasD / ezwa / crueltyinc / fvcalderan (CC0 / public domain)'
   $('#hL0').textContent = t.alt
