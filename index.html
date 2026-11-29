@@ -24,9 +24,9 @@
   --deco:"Kaisei Decol","Hiragino Mincho ProN",serif;--maru:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;--dot:"DotGothic16",monospace}
 *{box-sizing:border-box;margin:0;padding:0}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--sky)}
-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:var(--maru);color:var(--ink);overflow:hidden;height:100svh;background:var(--sky)}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:var(--maru);color:var(--ink);overflow:hidden;height:100%;background:var(--sky)}
 button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.view{position:fixed;inset:0;height:100svh;overflow:hidden;z-index:2}
+.view{position:fixed;inset:0;height:100%;overflow:hidden;z-index:2}
 .wrap{position:relative;height:100%;max-width:480px;margin:0 auto}
 
 #loading{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(#5c8cc8,#f4d0a0);transition:opacity .35s}
@@ -116,6 +116,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .stRow .qSq svg{width:50%;height:50%}
 /* 背の低い画面: スタート画面の広告の上下の余白を詰める（広告の枠 #tmStartAd は横丁が足す） */
 @media (max-height:720px){#tmStartAd{margin-top:26px!important;margin-bottom:12px!important}}
+html{height:100%}
 </style>
 </head>
 <body>
