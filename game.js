@@ -7,8 +7,23 @@ const D = BK_DATA, IT = D.ITEMS
 const $ = s => document.querySelector(s)
 const on = (s, f) => $(s).addEventListener('click', f)
 const isJa = () => (navigator.language || 'ja').toLowerCase().startsWith('ja')
+// 言語: ?lang=ko などで固定して開ける。無ければ保存値、無ければ端末の言語（2026-12-02 韓国語版）
+const LANGS = ['ja', 'en', 'ko'], LANG_LABEL = { ja: 'JA', en: 'EN', ko: '한국' }
+const devLang = () => (n => n.startsWith('ja') ? 'ja' : n.startsWith('ko') ? 'ko' : 'en')((navigator.language || 'ja').toLowerCase())
 let lang = 'ja'
-try { lang = localStorage.getItem('bk_lang') || (isJa() ? 'ja' : 'en') } catch (e) { lang = isJa() ? 'ja' : 'en' }
+try { const q = (new URLSearchParams(location.search).get('lang') || '').slice(0, 2), s = localStorage.getItem('bk_lang'); lang = LANGS.includes(q) ? q : LANGS.includes(s) ? s : devLang() } catch (e) { lang = devLang() }
+const S3 = (ja, en, ko) => lang === 'ja' ? ja : lang === 'ko' ? ko : en
+// 言語: ボタンで3つの一覧を開いて選ぶ。外を押すと閉じ、その1回は下に通さない（2026-12-02）
+const LANG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;flex:none;vertical-align:middle"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>'
+function langMenu(open) { const m = document.getElementById('langMenu'), b = document.getElementById('bLang'); m.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (!open) return; const r = b.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth; let top = r.bottom + 6; if (top + mh > innerHeight - 4) top = Math.max(4, r.top - mh - 6); m.style.top = Math.round(top) + 'px'; if (r.right - mw < 4) { m.style.left = Math.round(Math.max(4, r.left)) + 'px'; m.style.right = 'auto' } else { m.style.right = Math.max(4, Math.round(innerWidth - r.right)) + 'px'; m.style.left = 'auto' } }
+function langButton() { document.getElementById('bLang').innerHTML = LANG_ICON + LANG_LABEL[lang]; document.querySelectorAll('#langMenu [data-l]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.l === lang))) }
+function bindLangMenu(pick) {
+  document.getElementById('bLang').addEventListener('click', e => { e.stopPropagation(); langMenu(document.getElementById('langMenu').hidden) })
+  document.querySelectorAll('#langMenu [data-l]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); langMenu(false); pick(b.dataset.l) }))
+  const shut = e => { const m = document.getElementById('langMenu'); if (m.hidden || e.target.closest('#langMenu,#bLang')) return; if (e.type === 'click') langMenu(false); e.preventDefault(); e.stopPropagation() }
+  for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'click']) document.addEventListener(ev, shut, { capture: true, passive: false })
+}
+
 const T = () => D.TXT[lang]
 const nm = k => IT[k][lang]
 
@@ -367,8 +382,8 @@ function signPost(c, s) {
   c.strokeStyle = INK; c.lineWidth = 2; c.fillStyle = '#b08a5a'
   c.fillRect(X - 3 * S, Y - 70 * S, 6 * S, 70 * S); c.strokeRect(X - 3 * S, Y - 70 * S, 6 * S, 70 * S)
   c.fillStyle = '#e8d8b0'; c.fillRect(X - 30 * S, Y - 66 * S, 60 * S, 18 * S); c.strokeRect(X - 30 * S, Y - 66 * S, 60 * S, 18 * S)
-  c.fillStyle = INK; c.font = `700 ${Math.round(11 * S)}px "Kaisei Decol",serif`; c.textAlign = 'center'; c.textBaseline = 'middle'
-  c.fillText(`${lang === 'ja' ? '標高' : 'ALT'} ${altAt(x)}m`, X, Y - 57 * S)
+  c.fillStyle = INK; c.font = `700 ${Math.round(11 * S)}px "Kaisei Decol","Nanum Myeongjo",serif`; c.textAlign = 'center'; c.textBaseline = 'middle'
+  c.fillText(`${S3('標高', 'ALT', '표고')} ${altAt(x)}m`, X, Y - 57 * S)
   // 赤い布（風の向きが見える）
   const wb = G.wind.st === 'idle' ? 0.2 : G.wind.dir * (G.wind.st === 'warn' ? 0.6 : 1)
   c.strokeStyle = '#d83a2a'; c.lineWidth = 3 * S; c.beginPath(); c.moveTo(X + 3 * S, Y - 42 * S); c.quadraticCurveTo(X + (3 + wb * 10) * S, Y - (40 - Math.abs(wb) * 4) * S + Math.sin(G.t * 9) * 2 * S, X + (3 + wb * 22) * S, Y - (32 + Math.abs(wb) * 8) * S + Math.sin(G.t * 11) * 3 * S); c.stroke()
@@ -380,7 +395,7 @@ function hut(c, s) {
   c.fillStyle = '#4a5a6a'; c.beginPath(); c.moveTo(X - 16 * S, Y - h); c.lineTo(X + w * 0.5, Y - h - 70 * S); c.lineTo(X + w + 16 * S, Y - h); c.closePath(); c.fill(); c.stroke()
   for (let i = 0; i < 6; i++) { c.strokeStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.moveTo(X, Y - h + i * 18 * S); c.lineTo(X + w, Y - h + i * 18 * S); c.stroke() }
   c.fillStyle = '#f0e2c0'; c.fillRect(X + w * 0.25, Y - h - 14 * S, w * 0.5, 30 * S); c.strokeStyle = INK; c.strokeRect(X + w * 0.25, Y - h - 14 * S, w * 0.5, 30 * S)
-  c.fillStyle = INK; c.font = `700 ${Math.round(18 * S)}px "Kaisei Decol",serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(lang === 'ja' ? '山小屋' : 'HUT', X + w / 2, Y - h + 1 * S)
+  c.fillStyle = INK; c.font = `700 ${Math.round(18 * S)}px "Kaisei Decol","Nanum Myeongjo",serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(S3('山小屋', 'HUT', '산장'), X + w / 2, Y - h + 1 * S)
   c.fillStyle = '#ffd88a'; c.fillRect(X + 30 * S, Y - 70 * S, 40 * S, 30 * S); c.strokeRect(X + 30 * S, Y - 70 * S, 40 * S, 30 * S)
   // 見送るおやじ
   person(c, X + 150 * S, Y, S, { col: '#3a5a8a', hat: '#e8e2d0', face: 1 })
@@ -398,7 +413,7 @@ function trailhead(c, s) {
   c.strokeStyle = INK; c.lineWidth = 2; c.fillStyle = '#ccc'
   c.fillRect(X - 3 * S, Y - 90 * S, 6 * S, 90 * S)
   c.fillStyle = '#f4f0e6'; c.fillRect(X - 50 * S, Y - 110 * S, 100 * S, 30 * S); c.strokeRect(X - 50 * S, Y - 110 * S, 100 * S, 30 * S)
-  c.fillStyle = '#2a5a3a'; c.font = `700 ${Math.round(18 * S)}px "Kaisei Decol",serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(lang === 'ja' ? '登山口' : 'TRAILHEAD', X, Y - 95 * S)
+  c.fillStyle = '#2a5a3a'; c.font = `700 ${Math.round(18 * S)}px "Kaisei Decol","Nanum Myeongjo",serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(S3('登山口', 'TRAILHEAD', '등산로 입구'), X, Y - 95 * S)
   // バス
   const bx = sx(s.x0 + 340)
   c.fillStyle = '#3a8a6a'; c.fillRect(bx, Y - 70 * S, 220 * S, 60 * S); c.strokeRect(bx, Y - 70 * S, 220 * S, 60 * S)
@@ -442,11 +457,11 @@ function drawItem(c, k, x, y, a, s, o = {}) {
   else if (k === 'futon') { box('#f0ece0', 12); c.strokeStyle = '#4a6aa8'; c.lineWidth = 2 * s; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * w / 6, -h + 3 * s); c.lineTo(i * w / 6 + 4 * s, -3 * s); c.stroke() } c.strokeStyle = '#a83a2a'; c.beginPath(); c.moveTo(-w / 2 + 6 * s, -h / 2); c.lineTo(w / 2 - 6 * s, -h / 2); c.stroke() }
   else if (k === 'guitar') { c.fillStyle = '#2a2a2e'; c.beginPath(); c.ellipse(-w * 0.22, -h / 2, w * 0.24, h / 2, 0, 0, 7); c.fill(); c.stroke(); c.fillRect(-w * 0.05, -h * 0.68, w * 0.5, h * 0.36); c.strokeRect(-w * 0.05, -h * 0.68, w * 0.5, h * 0.36); c.fillStyle = '#5a5a60'; c.fillRect(w * 0.42, -h * 0.82, w * 0.1, h * 0.64) }
   else if (k === 'sleeping') { box('#c83a3a', 11); c.strokeStyle = '#2a2a2e'; c.lineWidth = 3 * s; c.beginPath(); c.moveTo(-w / 4, -h); c.lineTo(-w / 4, 0); c.moveTo(w / 4, -h); c.lineTo(w / 4, 0); c.stroke() }
-  else if (k === 'sake') { c.fillStyle = '#2a6a3a'; rrect(c, -w / 2, -h, w * 0.7, h, 6 * s); c.fill(); c.stroke(); c.fillRect(w * 0.2, -h * 0.68, w * 0.3, h * 0.36); c.strokeRect(w * 0.2, -h * 0.68, w * 0.3, h * 0.36); c.fillStyle = '#f0e8d0'; c.fillRect(-w * 0.3, -h + 5 * s, w * 0.3, h - 10 * s); c.fillStyle = INK; c.font = `900 ${Math.round(10 * s)}px serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(lang === 'ja' ? '酒' : 'SAKE', -w * 0.15, -h / 2) }
+  else if (k === 'sake') { c.fillStyle = '#2a6a3a'; rrect(c, -w / 2, -h, w * 0.7, h, 6 * s); c.fill(); c.stroke(); c.fillRect(w * 0.2, -h * 0.68, w * 0.3, h * 0.36); c.strokeRect(w * 0.2, -h * 0.68, w * 0.3, h * 0.36); c.fillStyle = '#f0e8d0'; c.fillRect(-w * 0.3, -h + 5 * s, w * 0.3, h - 10 * s); c.fillStyle = INK; c.font = `900 ${Math.round(10 * s)}px serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(S3('酒', 'SAKE', '술'), -w * 0.15, -h / 2) }
   else if (k === 'suika') { c.fillStyle = '#3a8a3a'; c.beginPath(); c.ellipse(0, -h / 2, w / 2, h / 2, 0, 0, 7); c.fill(); c.stroke(); c.strokeStyle = '#1a4a1a'; c.lineWidth = 2.5 * s; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(i * w / 5, -h + 2 * s); c.quadraticCurveTo(i * w / 5 + 4 * s, -h / 2, i * w / 5, -2 * s); c.stroke() } }
   else if (k === 'bonsai') { c.fillStyle = '#4a5a8a'; c.fillRect(-w / 2, -h * 0.3, w, h * 0.3); c.strokeRect(-w / 2, -h * 0.3, w, h * 0.3); c.strokeStyle = '#5a3a2a'; c.lineWidth = 3 * s; c.beginPath(); c.moveTo(0, -h * 0.3); c.quadraticCurveTo(-8 * s, -h * 0.6, 4 * s, -h * 0.8); c.stroke(); c.fillStyle = '#3a7a3a'; c.strokeStyle = INK; c.lineWidth = 1.6 * s; for (const [px, py, r] of [[-10, -0.75, 9], [8, -0.85, 10], [0, -1, 8]]) { c.beginPath(); c.arc(px * s, py * h, r * s, 0, 7); c.fill(); c.stroke() } }
   else if (k === 'maneki') { c.fillStyle = '#fafaf6'; c.beginPath(); c.ellipse(0, -h * 0.35, w / 2, h * 0.35, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.arc(0, -h * 0.78, w * 0.4, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-w * 0.35, -h * 0.95); c.lineTo(-w * 0.25, -h * 1.12); c.lineTo(-w * 0.1, -h * 1.0); c.moveTo(w * 0.35, -h * 0.95); c.lineTo(w * 0.25, -h * 1.12); c.lineTo(w * 0.1, -h * 1.0); c.fill(); c.stroke(); c.fillStyle = '#d83a2a'; c.fillRect(-w * 0.3, -h * 0.6, w * 0.6, 4 * s); c.fillStyle = '#e8c040'; c.beginPath(); c.arc(0, -h * 0.5, 4 * s, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fafaf6'; c.beginPath(); c.ellipse(w * 0.42, -h * 0.85 + Math.sin(G.t * 6) * 3 * s, 5 * s, 8 * s, 0, 0, 7); c.fill(); c.stroke() }
-  else if (k === 'box') { box('#c89a5a', 2); c.fillStyle = '#e8d8a8'; c.fillRect(-w / 2, -h * 0.58, w, 6 * s); c.fillStyle = INK; c.font = `700 ${Math.round(8 * s)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(lang === 'ja' ? '天地無用' : 'THIS SIDE UP', 0, -h * 0.25) }
+  else if (k === 'box') { box('#c89a5a', 2); c.fillStyle = '#e8d8a8'; c.fillRect(-w / 2, -h * 0.58, w, 6 * s); c.fillStyle = INK; c.font = `700 ${Math.round(8 * s)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(S3('天地無用', 'THIS SIDE UP', '거꾸로 금지'), 0, -h * 0.25) }
   else if (k === 'pack') { box('#4a6a8a', 10); c.fillStyle = '#3a5a7a'; rrect(c, -w * 0.35, -h * 0.55, w * 0.7, h * 0.4, 5 * s); c.fill(); c.stroke(); c.fillStyle = '#d83a2a'; c.fillRect(-4 * s, -h, 8 * s, 6 * s) }
   c.restore()
 }
@@ -597,10 +612,11 @@ function applyLang() {
   const t = T()
   document.documentElement.lang = lang
   $('#tH1').textContent = t.title[0]; $('#tH2').textContent = t.title[1]
-  $('#tSub').textContent = t.sub; $('#bStart').textContent = t.start; $('#bHow').setAttribute('aria-label', t.how); $('#bLang').textContent = t.lang
+  $('#tSub').textContent = t.sub; $('#bStart').textContent = t.start; $('#bHow').setAttribute('aria-label', t.how); langButton()
+  if (lang === 'ko' && document.fonts && document.fonts.load) ['700 20px "Nanum Myeongjo"', '700 20px "Gothic A1"'].forEach(f => document.fonts.load(f, '가').catch(() => {}))
   $('#loadTxt').textContent = t.loading; $('#bAgain').textContent = t.again; $('#bPost').setAttribute('aria-label', t.post)
   $('#howH').textContent = t.howH; $('#howBody').innerHTML = t.howList.map(s => `<li>${s}</li>`).join(''); $('#howClose').textContent = t.close
-  $('#howCred').textContent = lang === 'ja' ? '音: Kenney / rubberduck / Almitory / IgnasD / ezwa / crueltyinc / fvcalderan（CC0・パブリックドメイン）' : 'Sound: Kenney / rubberduck / Almitory / IgnasD / ezwa / crueltyinc / fvcalderan (CC0 / public domain)'
+  $('#howCred').textContent = lang === 'ko' ? '소리: Kenney / rubberduck / Almitory / IgnasD / ezwa / crueltyinc / fvcalderan (CC0·퍼블릭 도메인)' : lang === 'ja' ? '音: Kenney / rubberduck / Almitory / IgnasD / ezwa / crueltyinc / fvcalderan（CC0・パブリックドメイン）' : 'Sound: Kenney / rubberduck / Almitory / IgnasD / ezwa / crueltyinc / fvcalderan (CC0 / public domain)'
   $('#hL0').textContent = t.alt
   const fine = matchMedia('(hover:hover) and (pointer:fine)').matches
   $('#tutT').textContent = fine ? t.tutM : t.tutT
@@ -612,7 +628,7 @@ function applyLang() {
 function setMuteIcons() { for (const s of ['#bMute', '#bMute2']) { const el = $(s); el.querySelector('.wave').style.display = muted ? 'none' : ''; el.querySelector('.x').style.display = muted ? '' : 'none' } }
 function toggleMute() { muted = !muted; Snd.setMute(muted); try { localStorage.setItem('bk_mute', muted ? '1' : '0') } catch (e) {} setMuteIcons() }
 on('#bMute', () => { Snd.init(); toggleMute() }); on('#bMute2', () => { Snd.init(); toggleMute() })
-on('#bLang', () => { lang = lang === 'ja' ? 'en' : 'ja'; try { localStorage.setItem('bk_lang', lang) } catch (e) {} applyLang() })
+bindLangMenu(l => { lang = l; try { localStorage.setItem('bk_lang', lang) } catch (e) {} applyLang() })
 on('#bHow', () => { sfx('click', { vol: 0.5 }); $('#how').hidden = false })
 on('#howClose', () => { $('#how').hidden = true })
 $('#how').addEventListener('click', e => { if (e.target.id === 'how') $('#how').hidden = true })
@@ -648,9 +664,9 @@ function drawCard(c, Wc, Hc) {
   c.save(); c.translate(Wc / 2, Hc / 2); c.rotate(-0.012); c.translate(-Wc / 2, -Hc / 2)
   c.fillStyle = '#fffdf6'; c.fillRect(60, 50, Wc - 120, Hc - 100)
   c.strokeStyle = '#c8503a'; c.lineWidth = 4; c.strokeRect(60, 50, Wc - 120, Hc - 100)
-  const F = (wt, px, f = '"Kaisei Decol"') => `${wt} ${px}px ${f},"Hiragino Mincho ProN",serif`
+  const F = (wt, px, f = '"Kaisei Decol"') => `${wt} ${px}px ${f},"Nanum Myeongjo","Hiragino Mincho ProN","AppleMyungjo",serif`
   c.fillStyle = '#c8503a'; c.font = F(700, 54); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(t.slip.title, 100, 140)
-  c.font = F(700, 28); c.fillText(lang === 'ja' ? `${t.slip.from} ${D.TOP_M}m から ${t.slip.to} ${D.BOT_M}m まで` : `${t.slip.from} ${D.TOP_M}m to ${t.slip.to} ${D.BOT_M}m`, 100, 190)
+  c.font = F(700, 28); c.fillText(S3(`${t.slip.from} ${D.TOP_M}m から ${t.slip.to} ${D.BOT_M}m まで`, `${t.slip.from} ${D.TOP_M}m to ${t.slip.to} ${D.BOT_M}m`, `${t.slip.from} ${D.TOP_M}m에서 ${t.slip.to} ${D.BOT_M}m까지`), 100, 190)
   c.strokeStyle = '#c8503a'; c.lineWidth = 2; c.beginPath(); c.moveTo(100, 210); c.lineTo(Wc - 100, 210); c.stroke()
   // 品目
   const all = r.okList.map(k => [k, 1]).concat(r.lost.map(k => [k, 0]))
@@ -672,13 +688,13 @@ function drawCard(c, Wc, Hc) {
   // 持ち主の一言
   const v = voiceOf(r)
   c.font = F(700, 36); c.fillStyle = '#2a2420'
-  const ls = wrap(c, `「${v.line}」`, Wc - 420)
+  const ls = wrap(c, lang === 'ko' ? `“${v.line}”` : `「${v.line}」`, Wc - 420)
   ls.slice(0, 2).forEach((l, i) => c.fillText(l, 100, yb + 180 + i * 48))
-  c.font = F(500, 26); c.fillStyle = '#6a6058'; c.fillText(lang === 'ja' ? `${v.who}より` : `from ${v.who}`, 110, yb + 180 + Math.min(2, ls.length) * 48 + 6)
+  c.font = F(500, 26); c.fillStyle = '#6a6058'; c.fillText(S3(`${v.who}より`, `from ${v.who}`, `${v.who}로부터`), 110, yb + 180 + Math.min(2, ls.length) * 48 + 6)
   // はんこ
   c.save(); c.translate(Wc - 230, yb + 70); c.rotate(-0.25)
   c.strokeStyle = r.goal ? '#c8503a' : '#8a2a2a'; c.lineWidth = 8; c.beginPath(); c.arc(0, 0, 92, 0, 7); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 78, 0, 7); c.stroke()
-  c.fillStyle = r.goal ? '#c8503a' : '#8a2a2a'; c.font = F(900, lang === 'ja' ? 60 : 38); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(r.goal ? t.slip.done : t.slip.fail, 0, 4)
+  c.fillStyle = r.goal ? '#c8503a' : '#8a2a2a'; c.font = F(900, S3(60, 38, 56)); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(r.goal ? t.slip.done : t.slip.fail, 0, 4)
   c.restore()
   c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.font = F(700, 26, '"Zen Maru Gothic"'); c.fillStyle = '#8a8070'; c.fillText('tom3games.com', Wc - 100, Hc - 80)
   c.restore()
