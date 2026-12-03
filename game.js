@@ -699,7 +699,7 @@ function drawCard(c, Wc, Hc) {
   c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.font = F(700, 26, '"Zen Maru Gothic"'); c.fillStyle = '#8a8070'; c.fillText('tom3games.com', Wc - 100, Hc - 80)
   c.restore()
 }
-function wrap(c, s, maxW) { const out = []; let cur = ''; for (const ch of (lang === 'ja' ? [...s] : s.split(/(?<= )/))) { if (c.measureText(cur + ch).width > maxW && cur) { out.push(cur.trim()); cur = ch } else cur += ch } if (cur) out.push(cur.trim()); return out }
+function wrap(c, s, maxW) { const out = []; let cur = ''; for (const ch of (lang === 'ja' ? [...s] : s.replace(/ /g, ' \u0000').replace(/\u0000$/, '').split('\u0000'))) { if (c.measureText(cur + ch).width > maxW && cur) { out.push(cur.trim()); cur = ch } else cur += ch } if (cur) out.push(cur.trim()); return out }
 function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath() }
 function fitRes() { const box = $('#resBox').getBoundingClientRect(), el = $('#res'); const w = Math.min(box.width, box.height * 0.8); el.style.width = w + 'px'; el.style.height = (w * 1.25) + 'px' }
 function drawRes() { const el = $('#res'); drawCard(el.getContext('2d'), el.width, el.height); fitRes() }
